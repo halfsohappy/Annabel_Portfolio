@@ -637,10 +637,12 @@
 
 		// Dock an indented caption (rendered as a plaintext code block) into
 		// the media element it follows: inside figure/.image-wrap plates, or
-		// into a filmstrip's caption row alongside a photo-count pill.
+		// into a caption row at the bottom of a gallery.
 		$('.single, .singles').find('.language-plaintext.highlighter-rouge').each(function () {
 			var $cap = $(this);
 			var $prev = $cap.prev();
+
+			renderCaptionMarkdown($cap.find('code'));
 
 			// Step over (and drop) empty paragraphs left behind by raw HTML markup
 			while ($prev.is('p') && !$prev.text().trim() && $prev.children().length === 0) {
@@ -652,14 +654,22 @@
 			if ($prev.is('figure, .image-wrap')) {
 				$cap.appendTo($prev);
 			}
-			else if ($prev.is('.gallery[data-style="strip"]')) {
-				var photoCount = $prev.find('img').length;
-				var $row = $('<div class="gallery__caption"></div>');
-				$row.append('<span class="gallery__count">' + photoCount + ' photos</span>');
-				$row.append($cap);
-				$prev.append($row);
+			else if ($prev.is('.gallery')) {
+				$('<div class="gallery__caption"></div>').append($cap).appendTo($prev);
 			}
 		});
+
+		// Captions are code blocks, so kramdown leaves their markdown alone.
+		// Render the inline bits people actually type: **bold**, *italic*
+		// and [links](url). The code's HTML is already escaped text.
+		function renderCaptionMarkdown($code) {
+			if (!$code.length) return;
+			var html = $code.html()
+				.replace(/\*\*(?=\S)([^*\n]*?\S)\*\*/g, '<strong>$1</strong>')
+				.replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g, '$1<em>$2</em>')
+				.replace(/\[([^\]\n]+)\]\(((?:https?:|mailto:|\/|#)[^)\s]*)\)/g, '<a href="$2">$1</a>');
+			$code.html(html);
+		}
 
 
 

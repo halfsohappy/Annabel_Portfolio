@@ -994,8 +994,7 @@
 				});
 			});
 			if (styleKey === 'strip') {
-				g.appendChild(h('div', { class: 'gallery__caption' },
-					h('span', { class: 'gallery__count', text: d.images.length + ' photos' }), captionEl(b)));
+				g.appendChild(h('div', { class: 'gallery__caption' }, captionEl(b)));
 				return g;
 			}
 			return [g, captionEl(b, 'ed-cap-standalone')];
