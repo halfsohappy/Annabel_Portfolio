@@ -96,7 +96,7 @@ Homer's design was the simplest of the two, and the simplest headpiece overall. 
 
 ![](/images/burns/homer_touch_web.webp){:width="100%" alt="The performers raise the headpieces"}
 
-	Homer is tortutred by the Nuclear Touch of Mr. Burns. Photo by Anthony Garza.
+	Homer is tortured by the Nuclear Touch of Mr. Burns. Photo by Anthony Garza.
 
 <h4> Lisa's Crown </h4>
 
