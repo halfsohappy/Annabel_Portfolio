@@ -932,6 +932,9 @@
 		image: function (b) {
 			var d = b.data;
 			var plate = h(d.form === 'figure' ? 'figure' : 'div', { class: d.form === 'figure' ? 'ed-media' : 'image-wrap ed-media' });
+			var width = (d.ial || []).filter(function (a) { return a.name === 'width'; })[0];
+			var pct = width && /^(\d+(?:\.\d+)?)%$/.exec(width.value);
+			if (pct && pct[1] < 100) plate.style.setProperty('--plate-scale', pct[1] / 100);
 			d.images.forEach(function (im, i) {
 				var img = h('img', { src: resolveSrc(im.src), alt: im.alt, title: 'Click to replace or edit alt text' });
 				img.addEventListener('click', function () { imageMenu(img, b, i); });

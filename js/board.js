@@ -595,10 +595,16 @@
 
 		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - Images
 
+		// {:width="45%"} on a markdown image shrinks its plate to that share
+		// of the usual plate width (tablet and up; phones stay full width).
 		$('.single p > img, .singles p > img').each( function() {
 			var thisP = $(this).parent('p');
 			$(this).insertAfter(thisP);
 			$(this).wrapAll('<div class="image-wrap"></div>');
+			var pct = /^(\d+(?:\.\d+)?)%$/.exec($(this).attr('width') || '');
+			if (pct && pct[1] < 100) {
+				$(this).parent()[0].style.setProperty('--plate-scale', pct[1] / 100);
+			}
 			thisP.remove();
 		});
 

@@ -467,14 +467,15 @@
 	overflow: hidden;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
 
+	// --plate-scale is set by board.js from a {:width="NN%"} on the image
 	@include mq(tabletp) {
 		margin: 30px auto;
-		max-width: 83%;
+		max-width: calc(83% * var(--plate-scale, 1));
 	}
 
 	@include mq(laptop) {
 		margin: 40px auto;
-		max-width: 75%;
+		max-width: calc(75% * var(--plate-scale, 1));
 	}
 
 	&:first-child {
