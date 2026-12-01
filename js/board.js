@@ -679,6 +679,44 @@
 
 
 
+		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - Collapsible code
+
+		// <details class="code-fold"> collapses on its own; label the bar with
+		// the language and line count, and give the code a Copy button.
+		var codeLangs = { cpp: 'C++', c: 'C', js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript',
+			py: 'Python', python: 'Python', sh: 'Shell', bash: 'Shell', html: 'HTML', css: 'CSS', scss: 'SCSS',
+			json: 'JSON', yaml: 'YAML', yml: 'YAML', rb: 'Ruby', ruby: 'Ruby', verilog: 'Verilog', vhdl: 'VHDL',
+			arduino: 'Arduino', ino: 'Arduino', md: 'Markdown', markdown: 'Markdown' };
+
+		$('.code-fold').each(function () {
+			var $fold = $(this);
+			var $block = $fold.children('.highlighter-rouge').first();
+			var $code = $block.find('code').first();
+			if (!$code.length || $fold.find('.code-fold__meta').length) return;
+
+			var lines = $code.text().replace(/\n$/, '').split('\n').length;
+			var lang = /(?:^|\s)language-(\S+)/.exec($block.attr('class') || '');
+			lang = lang && lang[1] !== 'plaintext' ? (codeLangs[lang[1]] || lang[1].toUpperCase()) : '';
+
+			var $meta = $('<span class="code-fold__meta"></span>');
+			if (lang) $meta.append($('<span class="code-fold__lang"></span>').text(lang));
+			$meta.append($('<span class="code-fold__lines"></span>').text(lines + (lines === 1 ? ' line' : ' lines')));
+			$fold.children('summary').first().append($meta);
+
+			if (navigator.clipboard) {
+				var $copy = $('<button type="button" class="code-fold__copy">Copy</button>');
+				$copy.on('click', function () {
+					navigator.clipboard.writeText($code.text()).then(function () {
+						$copy.text('Copied!');
+						setTimeout(function () { $copy.text('Copy'); }, 1500);
+					});
+				});
+				$block.append($copy);
+			}
+		});
+
+
+
 		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - List Filter
 
 		var filterBtns = document.querySelectorAll('.filter-btn');
