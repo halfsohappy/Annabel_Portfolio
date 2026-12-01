@@ -60,7 +60,14 @@
 		this.label = this.owner + '/' + this.repo + ' · ' + this.branch;
 	}
 
+	GitHubBackend.prototype.writeHelp = function () {
+		return 'This token can\'t write to ' + this.owner + '/' + this.repo + '. Edit it on GitHub ' +
+			'(Settings → Developer settings → Fine-grained tokens): under Repository access, include ' +
+			this.repo + ', and set Repository permissions → Contents to Read and write.';
+	};
+
 	GitHubBackend.prototype.api = function (method, path, body) {
+		var self = this;
 		var url = 'https://api.github.com/repos/' + this.owner + '/' + this.repo + path;
 		return fetch(url, {
 			method: method,
@@ -82,6 +89,9 @@
 				if (!res.ok) {
 					var err = new Error('GitHub: ' + (data.message || res.status));
 					err.status = res.status;
+					if (res.status === 403 && /not accessible by personal access token/i.test(data.message || '')) {
+						err.message = self.writeHelp();
+					}
 					throw err;
 				}
 				return data;
@@ -89,7 +99,11 @@
 		});
 	};
 
-	// Confirms the token can push to the repo
+	// Confirms the token can push to the repo. Reads succeed on a public repo
+	// with any token, and repo.permissions describes the user rather than a
+	// fine-grained token, so probe a real write: posting the empty blob, which
+	// every repository already has, so nothing new is stored. Only a 403
+	// counts as a failure; any other answer leaves the check to the commit.
 	GitHubBackend.prototype.check = function () {
 		var self = this;
 		return this.api('GET', '').then(function (repo) {
@@ -97,6 +111,10 @@
 				throw new Error('This token can read ' + self.owner + '/' + self.repo + ' but not write to it.');
 			}
 			return self.api('GET', '/branches/' + encodeURIComponent(self.branch));
+		}).then(function () {
+			return self.api('POST', '/git/blobs', { content: '', encoding: 'utf-8' }).catch(function (err) {
+				if (err.status === 403) throw new Error(self.writeHelp());
+			});
 		}).catch(function (err) {
 			if (err.status === 404) {
 				throw new Error('Couldn\'t find ' + self.owner + '/' + self.repo + ' (branch ' + self.branch + '). Check the names and that the token has access to this repository.');
