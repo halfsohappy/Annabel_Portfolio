@@ -265,6 +265,29 @@ Wiring, assembly, integration notes.
 
 
 <!-- ──────────────────────────────────────────────────────────
+     COLLAPSIBLE CODE
+     A fenced code block inside <details class="code-fold">.
+     Shows as a one-line bar (title, language, line count) and
+     opens to the highlighted code with a Copy button. Keep the
+     blank lines around the fence. Add `open` to the <details>
+     tag to start it expanded. The editor keeps it as source.
+     ────────────────────────────────────────────────────────── -->
+
+<!--
+<details class="code-fold" markdown="1">
+<summary>receiver.ino — what this code does</summary>
+
+```cpp
+void loop() {
+  // ...
+}
+```
+
+</details>
+-->
+
+
+<!-- ──────────────────────────────────────────────────────────
      FUTURE PLANS — Optional closing section
      ────────────────────────────────────────────────────────── -->
 

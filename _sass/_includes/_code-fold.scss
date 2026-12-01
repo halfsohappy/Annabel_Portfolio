@@ -1,0 +1,184 @@
+// - - - - - - - - - - - - - - - - - -
+
+// Collapsible code — a fenced code block inside a native <details>, framed
+// like the figure plates. Closed, it's a one-line bar; open, the code
+// scrolls sideways inside the frame. Works without JS; board.js adds the
+// language, line count and a Copy button.
+//
+//   <details class="code-fold" markdown="1">
+//   <summary>receiver.ino — what it does</summary>
+//
+//   ```cpp
+//   …
+//   ```
+//
+//   </details>
+//
+// Add `open` to the <details> tag to start it expanded.
+
+// - - - - - - - - - - - - - - - - - -
+
+.code-fold {
+	max-width: 90%;
+	margin: 20px auto;
+	border: 4px solid $pretty-pink;
+	border-radius: 14px;
+	overflow: hidden;
+	background: $background-color;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+
+	@include mq(tabletp) {
+		max-width: 83%;
+		margin: 30px auto;
+	}
+
+	@include mq(laptop) {
+		max-width: 75%;
+		margin: 40px auto;
+	}
+
+	> summary {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 12px 18px;
+		list-style: none;
+		cursor: pointer;
+		font-family: $body-font;
+		font-size: 14px;
+		font-weight: $bold-weight;
+		line-height: 1.4;
+		color: $text-dark-color;
+		user-select: none;
+		transition: background-color 0.15s ease-in-out;
+
+		@include mq(tabletp) {
+			font-size: 15px;
+		}
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		// Chevron: points right when closed, down when open
+		&::before {
+			content: '';
+			flex-shrink: 0;
+			width: 8px;
+			height: 8px;
+			margin: 0 4px 0 2px;
+			border-right: 2.5px solid var(--year-accent);
+			border-bottom: 2.5px solid var(--year-accent);
+			transform: rotate(-45deg);
+			transition: transform 0.2s ease-in-out;
+		}
+
+		&:hover {
+			background: $pink-white;
+		}
+
+		&:focus-visible {
+			outline: 3px solid var(--year-accent);
+			outline-offset: -3px;
+		}
+	}
+
+	&[open] > summary {
+		border-bottom: 3px dashed $pretty-pink;
+
+		&::before {
+			transform: rotate(45deg);
+		}
+	}
+
+	&[open] > .highlighter-rouge {
+		animation: code-fold-in 0.2s ease-out;
+	}
+
+	// Overrides the narrow text-column sizing .single/.singles give code
+	.highlighter-rouge {
+		position: relative;
+		width: auto;
+		max-width: none;
+		margin: 0;
+	}
+
+	.highlight pre.highlight {
+		margin: 0;
+		padding: 18px 20px 22px;
+		background: $pink-white;
+		font-family: $body-font;
+		font-size: 13px;
+		line-height: 1.55;
+		color: $text-dark-color;
+		tab-size: 4;
+		overflow-x: auto;
+
+		@include mq(tabletp) {
+			font-size: 14px;
+			padding: 20px 24px 24px;
+		}
+	}
+
+	div.highlight {
+		background: none;
+	}
+}
+
+.code-fold__meta {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-left: auto;
+	flex-shrink: 0;
+	font-size: 12px;
+	font-weight: 400;
+	color: $text-medium-color;
+}
+
+.code-fold__lang {
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: var(--year-accent);
+	color: $background-color;
+	font-size: 11px;
+	font-weight: $bold-weight;
+	letter-spacing: 0.04em;
+}
+
+// Bottom-right, where code lines are usually short (a closing brace),
+// so it rarely covers anything; it stays put while the code scrolls.
+.code-fold__copy {
+	position: absolute;
+	bottom: 10px;
+	right: 10px;
+	padding: 3px 12px;
+	border: 2px solid $pretty-pink;
+	border-radius: 999px;
+	background: $background-color;
+	font-family: $body-font;
+	font-size: 11px;
+	font-weight: $bold-weight;
+	color: $text-dark-color;
+	cursor: pointer;
+	opacity: 0.85;
+	transition: opacity 0.15s ease-in-out, border-color 0.15s ease-in-out;
+
+	&:hover,
+	&:focus-visible {
+		opacity: 1;
+		border-color: var(--year-accent);
+	}
+}
+
+// Line count and language would crowd a long title on phones
+@include mq(mobilep) {
+	.code-fold__lines {
+		display: none;
+	}
+}
+
+@keyframes code-fold-in {
+	from { opacity: 0; transform: translateY(-4px); }
+	to { opacity: 1; transform: none; }
+}
