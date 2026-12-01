@@ -41,8 +41,8 @@
 
 .story__step {
 	display: grid;
-	grid-template-columns: 26px 1fr 1.4fr;
-	gap: 0 24px;
+	grid-template-columns: 26px 1fr 1fr;
+	gap: 0 32px;
 	align-items: center;
 	margin-bottom: 46px;
 	position: relative;
@@ -52,7 +52,7 @@
 	}
 
 	&:nth-child(even) {
-		grid-template-columns: 26px 1.4fr 1fr;
+		grid-template-columns: 26px 1fr 1fr;
 
 		.story__text { order: 3; }
 		.story__media { order: 2; }
@@ -67,18 +67,24 @@
 	z-index: 1;
 }
 
+// Tall phone screenshots are capped to the viewport so a whole step fits
+// on screen; narrower images center in their column.
 .story__media img {
 	display: block;
-	width: 100%;
+	width: auto;
+	max-width: 100%;
+	max-height: 80vh;
 	height: auto;
+	margin: 0 auto;
 	border-radius: 14px;
 	cursor: zoom-in;
 }
 
 .story__text {
 	font-size: $p-small;
-	font-weight: $p-weight;
-	line-height: $p-lineheight;
+	font-weight: 400;
+	line-height: 1.75;
+	color: $text-dark-color;
 	letter-spacing: $p-spacing;
 
 	@include mq(tabletp) {
