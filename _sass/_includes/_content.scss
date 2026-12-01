@@ -335,25 +335,38 @@
 	}
 }
 
+// .singles caps the column at a fixed measure instead of a viewport
+// percentage, so lines stay ~65 characters of Martian Mono (≈0.7em per
+// character) on every screen: full width on phones, never a 100-character
+// line on wide monitors. Headings share the same box so left edges align.
 .singles {
 	h1, h2, h3, h4, h5, h6, p, ul, ol {
-		max-width: 75%;
+		max-width: none;
+		padding-left: 22px;
+		padding-right: 22px;
 
 		@include mq(tabletp) {
-			max-width: 70%;
-		}
-
-		@include mq(tabletl) {
-			max-width: 65%;
+			max-width: min(calc(100% - 80px), 780px);
 		}
 
 		@include mq(laptop) {
-			max-width: 60%;
+			max-width: 880px;
 		}
+	}
+}
 
-		@include mq(desktop) {
-			max-width: 55%;
-		}
+// Long-form body copy: regular weight (the site default 300 is hairline in
+// a monospace), dark text, and a little more leading.
+.single,
+.singles {
+	p, li {
+		color: $text-dark-color;
+		font-weight: 400;
+		line-height: 1.75;
+	}
+
+	p strong, li strong {
+		font-weight: 600;
 	}
 }
 
@@ -388,10 +401,15 @@
 
 		code {
 			font-family: $body-font;
-			font-size: 19px;
+			font-size: $p-small;
+			font-weight: 400;
 			line-height: 1.5;
 			color: $text-medium-color;
 			white-space: pre-wrap;
+
+			@include mq(tabletp) {
+				font-size: 19px;
+			}
 		}
 	}
 }
@@ -477,9 +495,9 @@
 	}
 }
 
-// Caption docked inside the plate (moved there by board.js when an indented
-// caption immediately follows the figure). Gets an automatic "Fig. NN — "
-// prefix; counter lives on .single/.singles.
+// Caption docked inside the plate or under a gallery (moved there by
+// board.js when an indented caption immediately follows it). Gets an
+// automatic "Fig. NN — " prefix; counter lives on .single/.singles.
 .single figure,
 .singles figure,
 .image-wrap {
@@ -503,6 +521,13 @@
 			font-weight: $bold-weight;
 		}
 	}
+}
+
+.gallery__caption .language-plaintext.highlighter-rouge code::before {
+	counter-increment: fig;
+	content: "Fig. " counter(fig, decimal-leading-zero) " — ";
+	color: var(--year-accent);
+	font-weight: $bold-weight;
 }
 
 .video {

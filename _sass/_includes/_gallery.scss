@@ -186,7 +186,7 @@
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - Filmstrip
 // data-style="strip": one consistent-height, horizontally-scrollable row
 // between dashed rules. Rows that fit are centered; overflow scrolls with
-// snap. The caption (plus photo-count pill) docks inside the bottom rule.
+// snap. The caption docks inside the bottom rule.
 
 .gallery--strip {
 	border-top: 3px dashed $pretty-pink;
@@ -229,35 +229,21 @@
 		}
 	}
 
-	.gallery__caption {
-		display: flex;
-		align-items: baseline;
-		gap: 10px;
-		padding: 12px 4px 0;
+}
 
-		.language-plaintext.highlighter-rouge {
-			flex: 1;
-			margin: 0;
-			max-width: 100%;
+// Caption row docked at the bottom of any gallery by board.js.
+.gallery__caption {
+	padding: 12px 4px 0;
+
+	.language-plaintext.highlighter-rouge {
+		margin: 0;
+		max-width: 100%;
+		padding: 0;
+
+		pre.highlight {
+			border-left: 0;
 			padding: 0;
-
-			pre.highlight {
-				border-left: 0;
-				padding: 0;
-			}
 		}
-	}
-
-	.gallery__count {
-		flex-shrink: 0;
-		font-size: 11px;
-		font-weight: $bold-weight;
-		letter-spacing: 0.04em;
-		color: $background-color;
-		background: var(--year-accent);
-		border-radius: 999px;
-		padding: 3px 11px;
-		white-space: nowrap;
 	}
 }
 
