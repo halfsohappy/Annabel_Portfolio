@@ -8,6 +8,7 @@
 	'use strict';
 
 	var D = window.EditorDoc;
+	var HL = window.EditorHighlight;
 	var B = window.EditorBackends;
 	var SITE = window.EDITOR_SITE;
 
@@ -1122,10 +1123,14 @@
 				wrap: 'off', rows: '1', 'aria-label': 'Code', placeholder: 'Paste or type code…' });
 			ta.value = d.code || '';
 			var lines = h('span', { class: 'code-fold__lines' });
+			// Highlighted copy under the (transparent) textarea. It sets the
+			// size of both, so the text and its colours always line up; a
+			// trailing space keeps a final empty line from collapsing.
+			var hl = h('code', { class: 'ed-code-hl', 'aria-hidden': 'true' });
 			var autosize = function () {
-				ta.style.height = 'auto';
-				ta.style.height = ta.scrollHeight + 'px';
-				var n = codeLineCount(ta.value);
+				var v = ta.value;
+				hl.innerHTML = HL.html(v, d.info) + (/\n$/.test(v) || !v ? ' ' : '');
+				var n = codeLineCount(v);
 				lines.textContent = n + (n === 1 ? ' line' : ' lines');
 			};
 			ta.addEventListener('input', autosize);
@@ -1141,11 +1146,12 @@
 					ta.blur();
 				}
 			});
-			requestAnimationFrame(autosize);
+			autosize();
 			b.parts.code = ta;
 
 			var block = h('div', { class: 'language-' + (lang || 'plaintext') + ' highlighter-rouge ed-codeblock' },
-				h('div', { class: 'highlight' }, h('pre', { class: 'highlight' }, ta)));
+				h('div', { class: 'highlight' }, h('pre', { class: 'highlight' },
+					h('div', { class: 'ed-code-stack' }, hl, ta))));
 			var langBtn = h('button', { type: 'button', class: 'code-fold__lang ed-code-lang', title: 'Change the language',
 				text: codeLangLabel(d), onclick: function (e) { syncBlock(b); languageMenu(e.currentTarget, b); } });
 			var title = textEl('span', d.title || '', true, 'Title, e.g. receiver.ino — what it does');

@@ -394,25 +394,47 @@ textarea.ed-input { min-height: 80px; resize: vertical; }
 /* Code: the site's fenced-code and .code-fold styling, with the code in a
    textarea. A collapsible block is always shown open here; its bar mirrors
    the site's <summary>, and the chevron points down if it starts open. */
+.ed .ed-code-stack {
+	display: grid;
+	width: max-content;
+	min-width: 100%;
+}
+.ed .ed-code-hl,
 .ed .ed-code-input {
+	grid-area: 1 / 1;
 	display: block;
-	width: 100%;
-	min-height: 1.6em;
 	margin: 0;
 	padding: 0;
 	border: 0;
-	outline: 0;
-	background: transparent;
-	color: inherit;
 	font: inherit;
+	letter-spacing: inherit;
 	line-height: inherit;
+	font-variant-ligatures: none;
 	tab-size: 4;
 	white-space: pre;
-	overflow-x: auto;
-	overflow-y: hidden;
+	overflow-wrap: normal;
+}
+.ed .ed-code-hl {
+	min-height: 1lh;
+	color: inherit;
+	background: none;
+	pointer-events: none;
+}
+/* Only the caret and selection show; the colours come from the layer under it */
+.ed .ed-code-input {
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	outline: 0;
+	background: transparent;
+	color: transparent;
+	-webkit-text-fill-color: transparent;
+	caret-color: var(--text-dark-color);
+	overflow: hidden;
 	resize: none;
 }
-.ed .ed-code-input::placeholder { color: var(--text-light-color); }
+.ed .ed-code-input::selection { background: color-mix(in oklch, var(--ed-focus) 26%, transparent); }
+.ed .ed-code-input::placeholder { color: var(--text-light-color); -webkit-text-fill-color: var(--text-light-color); }
 .ed .ed-codeblock:focus-within pre.highlight { box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--ed-focus) 30%, transparent); }
 
 .ed .ed-code-lang {

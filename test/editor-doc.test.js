@@ -257,6 +257,53 @@ test('leaves unfamiliar <details> as source', function () {
 	assert.deepStrictEqual(types(D.parse('<details class="code-fold" markdown="1">\n<summary>a</summary>\n\nprose, not code\n\n</details>\n')), ['raw']);
 });
 
+// - - - - - - - - - - - - - - - - - - - - Syntax highlighting
+
+var HL = require('../editor/highlight.js');
+
+// [class, text] pairs from highlighted HTML, for compact checks
+function tokens(html) {
+	var out = [];
+	html.replace(/<span class="(\w+)">([^<]*)<\/span>/g, function (_, c, t) { out.push(c + ':' + t); });
+	return out;
+}
+
+test('highlights C++ / Arduino like Rouge does', function () {
+	var t = tokens(HL.html('#include <Arduino.h>\n#define LED 13\nconst int N = 0x1F; // max\n' +
+		'void loop() { Serial.println("hi\\n"); if (c == \'a\') delay(2.5f); }\nclass Sensor {};', 'cpp'));
+	['cp:#include', 'cpf:&lt;Arduino.h&gt;', 'cp:#define LED 13', 'k:const', 'kt:int', 'mh:0x1F', 'c1:// max',
+		'kt:void', 'nf:loop', 's:"hi', 'se:\\n', 'k:if', 'sc:\'a\'', 'mf:2.5f', 'nc:Sensor'].forEach(function (x) {
+		assert.ok(t.indexOf(x) > -1, x + ' in ' + t.join(' '));
+	});
+	// calls aren't definitions
+	assert.ok(t.indexOf('nf:println') === -1 && t.indexOf('nf:delay') === -1);
+	assert.strictEqual(HL.html('/* open', 'arduino'), '<span class="cm">/* open</span>');
+});
+
+test('highlights Python like Rouge does', function () {
+	var t = tokens(HL.html('from math import pi\n@dataclass\nclass Foo(Base):\n    def bar(self, x=1.5):\n' +
+		'        # note\n        if x is not None:\n            print(f"v={x}", len(a), True)\n        return a @ b', 'python'));
+	['kn:from', 'kn:import', 'nd:@dataclass', 'k:class', 'nc:Foo', 'k:def', 'nf:bar', 'mf:1.5', 'c1:# note',
+		'ow:is', 'ow:not', 'bp:None', 'nf:print', 'sa:f', 'sh:"', 's:v=', 'si:{', 'si:}', 'nf:len', 'bp:True', 'k:return'].forEach(function (x) {
+		assert.ok(t.indexOf(x) > -1, x + ' in ' + t.join(' '));
+	});
+	assert.ok(t.indexOf('nd:@') === -1, 'matrix @ is not a decorator');
+});
+
+test('highlighting keeps the code text exactly', function () {
+	var strip = function (html) {
+		return html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+	};
+	var samples = ['int a = b<<2 & c; // <x>\n\tif (a) { s = "a\\"b"; }\n', 'x = """multi\nline""" + \'\'\'\nopen',
+		'f"{{x}} {y" @ z \'\\q', 'weird é \\ ` $ @ #', '', '\n\n'];
+	samples.forEach(function (code) {
+		['cpp', 'python', 'rust', ''].forEach(function (lang) {
+			assert.strictEqual(strip(HL.html(code, lang)), code, lang + ': ' + JSON.stringify(code));
+		});
+	});
+	assert.strictEqual(HL.html('<b>&', 'rust'), '&lt;b&gt;&amp;');
+});
+
 // - - - - - - - - - - - - - - - - - - - - Inline markdown
 
 test('renders inline markdown', function () {
