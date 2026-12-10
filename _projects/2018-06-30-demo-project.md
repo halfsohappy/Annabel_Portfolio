@@ -270,7 +270,7 @@ Wiring, assembly, integration notes.
      Shows as a one-line bar (title, language, line count) and
      opens to the highlighted code with a Copy button. Keep the
      blank lines around the fence. Add `open` to the <details>
-     tag to start it expanded. The editor keeps it as source.
+     tag to start it expanded (the editor’s "Starts open" setting).
      ────────────────────────────────────────────────────────── -->
 
 <!--

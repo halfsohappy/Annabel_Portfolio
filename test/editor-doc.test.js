@@ -226,15 +226,12 @@ var CODE = [
 	''
 ].join('\n');
 
-test('reads fenced and collapsible code', function () {
+test('reads collapsible code, leaves bare fences as source', function () {
 	var doc = D.parse(CODE);
-	assert.deepStrictEqual(types(doc), ['paragraph', 'code', 'code', 'raw']);
-	var plain = doc.blocks[1].data;
-	assert.strictEqual(plain.info, 'cpp');
-	assert.strictEqual(plain.code, 'int x = 1;\n\nreturn x;');
-	assert.strictEqual(plain.fold, false);
+	assert.deepStrictEqual(types(doc), ['paragraph', 'raw', 'code', 'raw']);
+	assert.strictEqual(doc.blocks[1].raw, '```cpp\nint x = 1;\n\nreturn x;\n```');
 	var fold = doc.blocks[2].data;
-	assert.strictEqual(fold.fold, true);
+	assert.strictEqual(fold.info, 'python');
 	assert.strictEqual(fold.open, true);
 	assert.strictEqual(fold.title, 'receiver.ino — <em>main loop</em>');
 	assert.strictEqual(fold.code, 'print(1)');
@@ -246,12 +243,13 @@ test('writes code blocks in the site conventions', function () {
 	doc.blocks.forEach(function (b) { b.raw = null; });
 	assert.strictEqual(D.serialize(doc), CODE.replace('  ```\nindented: kept as source\n  ```\n', '') +
 		'  ```\nindented: kept as source\n  ```\n');
-	var b = D.makeBlock('code', { info: 'text', code: '```\nnested\n```', fence: '```', fold: true, title: 'Notes', open: false });
+	var b = D.makeBlock('code', { info: 'text', code: '```\nnested\n```', fence: '```', title: 'Notes', open: false });
 	assert.strictEqual(D.serializeBlock(b),
 		'<details class="code-fold" markdown="1">\n<summary>Notes</summary>\n\n````text\n```\nnested\n```\n````\n\n</details>');
-	b.data.fold = false;
+	b.data.open = true;
 	b.data.code = '';
-	assert.strictEqual(D.serializeBlock(b), '```text\n```');
+	assert.strictEqual(D.serializeBlock(b),
+		'<details class="code-fold" markdown="1" open>\n<summary>Notes</summary>\n\n```text\n```\n\n</details>');
 });
 
 test('leaves unfamiliar <details> as source', function () {

@@ -842,8 +842,7 @@
 			{ label: 'Gallery', icon: 'gallery', run: function () { insertPhotos(index, true); } },
 			{ label: 'Story timeline', icon: 'story', hint: 'photo + text steps', run: function () { insertStory(index); } },
 			{ label: 'Video', icon: 'video', hint: 'YouTube, Vimeo, Drive', run: function () { insertVideo(anchor, index); } },
-			{ label: 'Code', icon: 'code', run: function () { insertCode(index, false); } },
-			{ label: 'Collapsible code', icon: 'code', hint: 'opens on click', run: function () { insertCode(index, true); } },
+			{ label: 'Code', icon: 'code', hint: 'collapsible', run: function () { insertCode(index); } },
 			null,
 			{ label: 'Hidden note', icon: 'hide', hint: 'not shown on the site', run: function () {
 				var c = D.makeBlock('comment', { raw: '<!-- note -->' });
@@ -873,14 +872,21 @@
 		return D.makeBlock('gallery', { style: imgs.length > 4 ? 'bento' : 'strip', columns: null, images: imgs, caption: '' });
 	}
 
-	function insertCode(index, fold) {
-		var c = D.makeBlock('code', { info: S.codeLang || 'cpp', code: '', fence: '```', fold: fold, title: '', open: false });
+	// New code blocks take the last language and open/closed choice
+	function insertCode(index) {
+		var c = D.makeBlock('code', { info: S.codeLang || 'cpp', code: '', fence: '```', title: '', open: !!S.codeOpen });
 		insertBlocks(index, [c]);
-		var target = fold ? c.parts.title : c.parts.code;
-		if (target) {
-			if (fold) placeCaret(target, false); else target.focus();
+		if (c.parts.title) {
+			placeCaret(c.parts.title, false);
 			c.el.scrollIntoView({ block: 'nearest' });
 		}
+	}
+
+	var CODE_OPEN = [[false, 'Starts closed'], [true, 'Starts open']];
+
+	function setCodeOpen(b, open) {
+		S.codeOpen = open;
+		updateBlock(b, function (d) { d.open = open; });
 	}
 
 	function codeLang(d) { return (d.info || '').split(/\s+/)[0]; }
@@ -1106,8 +1112,9 @@
 			return [wrap, captionEl(b, 'ed-cap-standalone')];
 		},
 
-		// Shown as the site shows it (fenced code, or the .code-fold bar held
-		// open), with the code in a plain textarea so it keeps tabs and spacing
+		// Shown as the site's .code-fold, always held open here, with the code
+		// in a plain textarea so it keeps tabs and spacing. The chevron sets
+		// whether it starts open on the page
 		code: function (b) {
 			var d = b.data;
 			var lang = codeLang(d);
@@ -1139,8 +1146,6 @@
 
 			var block = h('div', { class: 'language-' + (lang || 'plaintext') + ' highlighter-rouge ed-codeblock' },
 				h('div', { class: 'highlight' }, h('pre', { class: 'highlight' }, ta)));
-			// Plain code takes its language from the block toolbar
-			if (!d.fold) return block;
 			var langBtn = h('button', { type: 'button', class: 'code-fold__lang ed-code-lang', title: 'Change the language',
 				text: codeLangLabel(d), onclick: function (e) { syncBlock(b); languageMenu(e.currentTarget, b); } });
 			var title = textEl('span', d.title || '', true, 'Title, e.g. receiver.ino — what it does');
@@ -1148,7 +1153,10 @@
 			b.parts.title = title;
 			return h('div', { class: 'code-fold ed-codefold' + (d.open ? ' ed-codefold--open' : '') },
 				h('div', { class: 'ed-codefold__bar' },
-					h('span', { class: 'ed-codefold__chev', 'aria-hidden': 'true' }),
+					h('button', { type: 'button', class: 'ed-codefold__chev', 'aria-pressed': d.open ? 'true' : 'false',
+						title: d.open ? 'Starts open on the page (click for closed)' : 'Starts closed on the page (click for open)',
+						'aria-label': 'Starts open on the page',
+						onclick: function () { syncBlock(b); setCodeOpen(b, !b.data.open); } }),
 					title,
 					h('span', { class: 'code-fold__meta' }, langBtn, lines)),
 				block);
@@ -1321,15 +1329,12 @@
 				syncBlock(b);
 				languageMenu(e.currentTarget, b);
 			} }, h('span', { text: codeLangLabel(b.data) }), h('span', { class: 'ed-caret', text: '▾' })));
-			var modes = [['shown', 'Always shown'], ['closed', 'Collapsible, starts closed'], ['open', 'Collapsible, starts open']];
-			var mode = !b.data.fold ? 'shown' : b.data.open ? 'open' : 'closed';
-			t.push(h('button', { type: 'button', class: 'ed-btn ed-btn--label ed-btn--small', title: 'How the code shows on the page', onclick: function (e) {
-				menu(e.currentTarget, modes.map(function (m) {
-					return { label: m[1], active: m[0] === mode, run: function () {
-						updateBlock(b, function (d) { d.fold = m[0] !== 'shown'; d.open = m[0] === 'open'; });
-					} };
+			var open = !!b.data.open;
+			t.push(h('button', { type: 'button', class: 'ed-btn ed-btn--label ed-btn--small', title: 'Open or closed when the page loads', onclick: function (e) {
+				menu(e.currentTarget, CODE_OPEN.map(function (m) {
+					return { label: m[1], active: m[0] === open, run: function () { syncBlock(b); setCodeOpen(b, m[0]); } };
 				}));
-			} }, h('span', { text: modes.filter(function (m) { return m[0] === mode; })[0][1] }), h('span', { class: 'ed-caret', text: '▾' })));
+			} }, h('span', { text: CODE_OPEN[open ? 1 : 0][1] }), h('span', { class: 'ed-caret', text: '▾' })));
 		}
 		if (b.type === 'comment') {
 			t.push(btn('Edit note', 'edit', function () { editSource(b); }));
@@ -1352,7 +1357,7 @@
 
 	function renderBlock(b) {
 		b.parts = {};
-		var wrap = h('div', { class: 'ed-block ed-block--' + b.type + (b.type === 'code' && b.data.fold ? ' ed-block--codefold' : ''), 'data-id': b.id });
+		var wrap = h('div', { class: 'ed-block ed-block--' + b.type + (b.type === 'code' ? ' ed-block--codefold' : ''), 'data-id': b.id });
 		// A span, not a button: Firefox won't start a drag from a <button>
 		var grip = h('span', { class: 'ed-btn ed-grip', draggable: 'true', title: 'Drag to move (or use the arrows)', 'aria-hidden': 'true' }, icon('grip'));
 		grip.addEventListener('dragstart', function (e) {

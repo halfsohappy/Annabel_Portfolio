@@ -434,16 +434,33 @@ textarea.ed-input { min-height: 80px; resize: vertical; }
 	line-height: 1.4;
 	color: var(--text-dark-color);
 }
-.ed-codefold__chev {
+/* The chevron is the "starts open on the page" switch */
+.ed .ed-codefold__chev {
 	flex: none;
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	margin: -4px 0 -4px -6px;
+	padding: 0;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	cursor: pointer;
+}
+.ed .ed-codefold__chev:hover { background: color-mix(in oklch, var(--year-accent) 14%, transparent); }
+.ed .ed-codefold__chev:focus-visible { outline: 2px solid var(--ed-focus); outline-offset: 1px; }
+.ed-codefold__chev::before {
+	content: "";
 	width: 8px;
 	height: 8px;
-	margin: 0 4px 0 2px;
+	margin-left: -3px;
 	border-right: 2.5px solid var(--year-accent);
 	border-bottom: 2.5px solid var(--year-accent);
 	transform: rotate(-45deg);
+	transition: transform 0.15s ease;
 }
-.ed-codefold--open .ed-codefold__chev { transform: rotate(45deg); }
+.ed-codefold--open .ed-codefold__chev::before { margin: -4px 0 0; transform: rotate(45deg); }
 .ed-codefold__title { flex: 1; min-width: 0; }
 
 /* Hidden notes and raw source */

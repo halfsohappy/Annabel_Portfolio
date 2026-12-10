@@ -473,8 +473,9 @@
 		return ial ? parseAttrs('<x ' + ial.replace(/^\{:\s*/, '').replace(/\}$/, '') + '>') : [];
 	}
 
-	// ```lang … ``` → { info, code, fence }, or null if it isn't a plain
-	// top-level fence the editor can round-trip
+	// ```lang … ``` → { info, code, fence }, or null if it isn't a fence the
+	// editor can round-trip. Only used inside a code-fold: a bare fence on its
+	// own stays as source, since the editor only makes collapsible code
 	function parseFence(raw) {
 		var lines = raw.split('\n');
 		var open = /^(`{3,}|~{3,})([^`\n]*)$/.exec(lines[0]);
@@ -493,7 +494,6 @@
 		var m = /^\s*<details\b[^>]*>\s*<summary>([\s\S]*?)<\/summary>[ \t]*\n\s*\n([\s\S]*?)\n[ \t]*\n[ \t]*<\/details>\s*$/i.exec(raw);
 		var f = m && parseFence(m[2].replace(/^\s*\n|\s+$/g, ''));
 		if (!f) return null;
-		f.fold = true;
 		f.title = m[1].trim();
 		f.open = attrs.some(function (a) { return a.name === 'open'; });
 		return f;
@@ -503,15 +503,6 @@
 		var b = { raw: raw };
 		var m;
 
-		if (kind === 'fence') {
-			var f = parseFence(raw);
-			if (f) {
-				f.fold = false;
-				b.type = 'code';
-				b.data = f;
-				return b;
-			}
-		}
 
 		if (kind === 'comment') {
 			b.type = 'comment';
@@ -848,7 +839,6 @@
 	function canonCode(d) {
 		var fence = codeFence(d);
 		var block = fence + (d.info || '') + '\n' + (d.code ? d.code + '\n' : '') + fence;
-		if (!d.fold) return block;
 		return '<details class="code-fold" markdown="1"' + (d.open ? ' open' : '') + '>\n' +
 			'<summary>' + (d.title || '') + '</summary>\n\n' + block + '\n\n</details>';
 	}
