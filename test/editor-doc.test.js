@@ -200,6 +200,65 @@ test('plain values that need quotes get them', function () {
 	assert.strictEqual(fm.toString(), "a: 'true'\nb: 'Colon: inside'\nc: Functional (but only just)");
 });
 
+// - - - - - - - - - - - - - - - - - - - - Code blocks
+
+var CODE = [
+	'Intro',
+	'',
+	'```cpp',
+	'int x = 1;',
+	'',
+	'return x;',
+	'```',
+	'',
+	'<details class="code-fold" markdown="1" open>',
+	'<summary>receiver.ino — <em>main loop</em></summary>',
+	'',
+	'```python',
+	'print(1)',
+	'```',
+	'',
+	'</details>',
+	'',
+	'  ```',
+	'indented: kept as source',
+	'  ```',
+	''
+].join('\n');
+
+test('reads fenced and collapsible code', function () {
+	var doc = D.parse(CODE);
+	assert.deepStrictEqual(types(doc), ['paragraph', 'code', 'code', 'raw']);
+	var plain = doc.blocks[1].data;
+	assert.strictEqual(plain.info, 'cpp');
+	assert.strictEqual(plain.code, 'int x = 1;\n\nreturn x;');
+	assert.strictEqual(plain.fold, false);
+	var fold = doc.blocks[2].data;
+	assert.strictEqual(fold.fold, true);
+	assert.strictEqual(fold.open, true);
+	assert.strictEqual(fold.title, 'receiver.ino — <em>main loop</em>');
+	assert.strictEqual(fold.code, 'print(1)');
+	assert.strictEqual(D.serialize(doc), CODE);
+});
+
+test('writes code blocks in the site conventions', function () {
+	var doc = D.parse(CODE);
+	doc.blocks.forEach(function (b) { b.raw = null; });
+	assert.strictEqual(D.serialize(doc), CODE.replace('  ```\nindented: kept as source\n  ```\n', '') +
+		'  ```\nindented: kept as source\n  ```\n');
+	var b = D.makeBlock('code', { info: 'text', code: '```\nnested\n```', fence: '```', fold: true, title: 'Notes', open: false });
+	assert.strictEqual(D.serializeBlock(b),
+		'<details class="code-fold" markdown="1">\n<summary>Notes</summary>\n\n````text\n```\nnested\n```\n````\n\n</details>');
+	b.data.fold = false;
+	b.data.code = '';
+	assert.strictEqual(D.serializeBlock(b), '```text\n```');
+});
+
+test('leaves unfamiliar <details> as source', function () {
+	assert.deepStrictEqual(types(D.parse('<details class="code-fold" markdown="1" id="x">\n<summary>a</summary>\n\n```c\nx\n```\n\n</details>\n')), ['raw']);
+	assert.deepStrictEqual(types(D.parse('<details class="code-fold" markdown="1">\n<summary>a</summary>\n\nprose, not code\n\n</details>\n')), ['raw']);
+});
+
 // - - - - - - - - - - - - - - - - - - - - Inline markdown
 
 test('renders inline markdown', function () {
