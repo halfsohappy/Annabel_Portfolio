@@ -41,6 +41,14 @@
 		['grid4', 'Grid · 4 columns', { style: null, columns: '4' }],
 		['carousel', 'Carousel', { style: null, columns: '1' }]
 	];
+	// Languages the site's highlighter (Rouge) knows. "text" rather than no
+	// language: an unlabelled fence renders like an indented photo caption.
+	var CODE_LANGS = [
+		['text', 'Plain text'], ['cpp', 'C++ / Arduino'], ['c', 'C'], ['python', 'Python'],
+		['javascript', 'JavaScript'], ['typescript', 'TypeScript'], ['shell', 'Shell'], ['html', 'HTML'],
+		['css', 'CSS'], ['json', 'JSON'], ['yaml', 'YAML'], ['verilog', 'Verilog'], ['vhdl', 'VHDL'],
+		['matlab', 'MATLAB'], ['markdown', 'Markdown']
+	];
 	var KNOWN_KEYS = ['title', 'subtitle', 'date', 'description', 'featured_image', 'permalink', 'layout',
 		'grid_width', 'grid_height', 'grid_crop', 'grid_crop_position', 'created_for', 'status', 'complexity',
 		'highlights', 'favorite', 'external_url'].concat(SITE.tags.map(function (t) { return t.key; }));
@@ -451,6 +459,9 @@
 				.filter(function (s) { return s.trim(); });
 		} else if (b.type === 'story' && p.steps) {
 			p.steps.forEach(function (el, i) { if (d.steps[i]) d.steps[i].html = domToHtml(el); });
+		} else if (b.type === 'code' && p.code) {
+			d.code = p.code.value.replace(/\r\n?/g, '\n');
+			if (p.title) d.title = domToHtml(p.title);
 		}
 		if (p.caption) d.caption = plainText(p.caption);
 	}
@@ -831,6 +842,8 @@
 			{ label: 'Gallery', icon: 'gallery', run: function () { insertPhotos(index, true); } },
 			{ label: 'Story timeline', icon: 'story', hint: 'photo + text steps', run: function () { insertStory(index); } },
 			{ label: 'Video', icon: 'video', hint: 'YouTube, Vimeo, Drive', run: function () { insertVideo(anchor, index); } },
+			{ label: 'Code', icon: 'code', run: function () { insertCode(index, false); } },
+			{ label: 'Collapsible code', icon: 'code', hint: 'opens on click', run: function () { insertCode(index, true); } },
 			null,
 			{ label: 'Hidden note', icon: 'hide', hint: 'not shown on the site', run: function () {
 				var c = D.makeBlock('comment', { raw: '<!-- note -->' });
@@ -858,6 +871,53 @@
 			return D.makeBlock('image', { form: 'md', images: imgs, altIn: 'ial', ial: [], caption: '' });
 		}
 		return D.makeBlock('gallery', { style: imgs.length > 4 ? 'bento' : 'strip', columns: null, images: imgs, caption: '' });
+	}
+
+	function insertCode(index, fold) {
+		var c = D.makeBlock('code', { info: S.codeLang || 'cpp', code: '', fence: '```', fold: fold, title: '', open: false });
+		insertBlocks(index, [c]);
+		var target = fold ? c.parts.title : c.parts.code;
+		if (target) {
+			if (fold) placeCaret(target, false); else target.focus();
+			c.el.scrollIntoView({ block: 'nearest' });
+		}
+	}
+
+	function codeLang(d) { return (d.info || '').split(/\s+/)[0]; }
+
+	function codeLangLabel(d) {
+		var l = codeLang(d);
+		var hit = CODE_LANGS.filter(function (x) { return x[0] === l; })[0];
+		return hit ? hit[1] : l || 'Plain text';
+	}
+
+	function codeLineCount(text) {
+		return text ? text.replace(/\n$/, '').split('\n').length : 0;
+	}
+
+	function languageMenu(anchor, b) {
+		var cur = codeLang(b.data);
+		var set = function (l) {
+			S.codeLang = l;
+			updateBlock(b, function (d) { d.info = l; });
+		};
+		var items = CODE_LANGS.map(function (x) {
+			return { label: x[1], active: x[0] === cur, run: function () { set(x[0]); } };
+		});
+		var known = CODE_LANGS.some(function (x) { return x[0] === cur; });
+		items.push(null, { label: known || !cur ? 'Other…' : 'Other: ' + cur, icon: 'edit', active: !known && !!cur, run: function () {
+			var input = h('input', { type: 'text', class: 'ed-input', placeholder: 'e.g. rust, go, ruby', value: known ? '' : cur });
+			var go = function () {
+				var v = input.value.trim().toLowerCase();
+				if (!/^[\w+#.-]+$/.test(v)) { toast('Use a single language name, like rust.', 'error'); return; }
+				closePopover();
+				set(v);
+			};
+			input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+			popover(anchor, h('div', { class: 'ed-pop__form' }, field('Language', input),
+				h('button', { type: 'button', class: 'ed-btn ed-btn--label ed-btn--primary', onclick: go }, 'Use')));
+		} });
+		menu(anchor, items);
 	}
 
 	function insertStory(index) {
@@ -1046,6 +1106,54 @@
 			return [wrap, captionEl(b, 'ed-cap-standalone')];
 		},
 
+		// Shown as the site shows it (fenced code, or the .code-fold bar held
+		// open), with the code in a plain textarea so it keeps tabs and spacing
+		code: function (b) {
+			var d = b.data;
+			var lang = codeLang(d);
+			var ta = h('textarea', { class: 'ed-code-input', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off',
+				wrap: 'off', rows: '1', 'aria-label': 'Code', placeholder: 'Paste or type code…' });
+			ta.value = d.code || '';
+			var lines = h('span', { class: 'code-fold__lines' });
+			var autosize = function () {
+				ta.style.height = 'auto';
+				ta.style.height = ta.scrollHeight + 'px';
+				var n = codeLineCount(ta.value);
+				lines.textContent = n + (n === 1 ? ' line' : ' lines');
+			};
+			ta.addEventListener('input', autosize);
+			ta.addEventListener('keydown', function (e) {
+				if (e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
+					e.preventDefault();
+					if (!document.execCommand('insertText', false, '\t')) {
+						ta.setRangeText('\t', ta.selectionStart, ta.selectionEnd, 'end');
+						autosize();
+						changed();
+					}
+				} else if (e.key === 'Escape') {
+					ta.blur();
+				}
+			});
+			requestAnimationFrame(autosize);
+			b.parts.code = ta;
+
+			var block = h('div', { class: 'language-' + (lang || 'plaintext') + ' highlighter-rouge ed-codeblock' },
+				h('div', { class: 'highlight' }, h('pre', { class: 'highlight' }, ta)));
+			// Plain code takes its language from the block toolbar
+			if (!d.fold) return block;
+			var langBtn = h('button', { type: 'button', class: 'code-fold__lang ed-code-lang', title: 'Change the language',
+				text: codeLangLabel(d), onclick: function (e) { syncBlock(b); languageMenu(e.currentTarget, b); } });
+			var title = textEl('span', d.title || '', true, 'Title, e.g. receiver.ino — what it does');
+			title.classList.add('ed-plain', 'ed-codefold__title');
+			b.parts.title = title;
+			return h('div', { class: 'code-fold ed-codefold' + (d.open ? ' ed-codefold--open' : '') },
+				h('div', { class: 'ed-codefold__bar' },
+					h('span', { class: 'ed-codefold__chev', 'aria-hidden': 'true' }),
+					title,
+					h('span', { class: 'code-fold__meta' }, langBtn, lines)),
+				block);
+		},
+
 		comment: function (b) {
 			var inner = commentInner(b.data.raw).trim();
 			return h('div', { class: 'ed-note' },
@@ -1208,6 +1316,21 @@
 				videoPrompt(e.currentTarget, b.data.src, function (url) { updateBlock(b, function (d) { d.src = url; }); });
 			}));
 		}
+		if (b.type === 'code') {
+			t.push(h('button', { type: 'button', class: 'ed-btn ed-btn--label ed-btn--small', title: 'Language', onclick: function (e) {
+				syncBlock(b);
+				languageMenu(e.currentTarget, b);
+			} }, h('span', { text: codeLangLabel(b.data) }), h('span', { class: 'ed-caret', text: '▾' })));
+			var modes = [['shown', 'Always shown'], ['closed', 'Collapsible, starts closed'], ['open', 'Collapsible, starts open']];
+			var mode = !b.data.fold ? 'shown' : b.data.open ? 'open' : 'closed';
+			t.push(h('button', { type: 'button', class: 'ed-btn ed-btn--label ed-btn--small', title: 'How the code shows on the page', onclick: function (e) {
+				menu(e.currentTarget, modes.map(function (m) {
+					return { label: m[1], active: m[0] === mode, run: function () {
+						updateBlock(b, function (d) { d.fold = m[0] !== 'shown'; d.open = m[0] === 'open'; });
+					} };
+				}));
+			} }, h('span', { text: modes.filter(function (m) { return m[0] === mode; })[0][1] }), h('span', { class: 'ed-caret', text: '▾' })));
+		}
 		if (b.type === 'comment') {
 			t.push(btn('Edit note', 'edit', function () { editSource(b); }));
 			t.push(btn('Show on the site', 'eye', function () { unhideBlock(b); }));
@@ -1229,7 +1352,7 @@
 
 	function renderBlock(b) {
 		b.parts = {};
-		var wrap = h('div', { class: 'ed-block ed-block--' + b.type, 'data-id': b.id });
+		var wrap = h('div', { class: 'ed-block ed-block--' + b.type + (b.type === 'code' && b.data.fold ? ' ed-block--codefold' : ''), 'data-id': b.id });
 		// A span, not a button: Firefox won't start a drag from a <button>
 		var grip = h('span', { class: 'ed-btn ed-grip', draggable: 'true', title: 'Drag to move (or use the arrows)', 'aria-hidden': 'true' }, icon('grip'));
 		grip.addEventListener('dragstart', function (e) {
@@ -1634,7 +1757,8 @@
 
 	function onBeforeInput(e) {
 		var t = e.target;
-		if (t.isContentEditable || (t.closest && t.closest('.ed-drawer') && /^(INPUT|TEXTAREA)$/.test(t.tagName))) noteTyping();
+		if (t.isContentEditable || (t.closest && t.closest('.ed-drawer') && /^(INPUT|TEXTAREA)$/.test(t.tagName)) ||
+			(t.classList && t.classList.contains('ed-code-input'))) noteTyping();
 	}
 
 	function onPaste(e) {

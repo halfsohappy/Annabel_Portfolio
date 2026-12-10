@@ -473,9 +473,45 @@
 		return ial ? parseAttrs('<x ' + ial.replace(/^\{:\s*/, '').replace(/\}$/, '') + '>') : [];
 	}
 
+	// ```lang … ``` → { info, code, fence }, or null if it isn't a plain
+	// top-level fence the editor can round-trip
+	function parseFence(raw) {
+		var lines = raw.split('\n');
+		var open = /^(`{3,}|~{3,})([^`\n]*)$/.exec(lines[0]);
+		if (!open || lines.length < 2) return null;
+		var close = /^(`{3,}|~{3,})[ \t]*$/.exec(lines[lines.length - 1]);
+		if (!close || close[1][0] !== open[1][0] || close[1].length < open[1].length) return null;
+		return { info: open[2].trim(), code: lines.slice(1, -1).join('\n'), fence: open[1] };
+	}
+
+	// <details class="code-fold" markdown="1">, as documented in the demo project
+	function parseCodeFold(raw, attrs) {
+		var known = attrs.every(function (a) {
+			return a.name === 'class' || a.name === 'open' || (a.name === 'markdown' && a.value === '1');
+		});
+		if (!known || attr(attrs, 'markdown') !== '1') return null;
+		var m = /^\s*<details\b[^>]*>\s*<summary>([\s\S]*?)<\/summary>[ \t]*\n\s*\n([\s\S]*?)\n[ \t]*\n[ \t]*<\/details>\s*$/i.exec(raw);
+		var f = m && parseFence(m[2].replace(/^\s*\n|\s+$/g, ''));
+		if (!f) return null;
+		f.fold = true;
+		f.title = m[1].trim();
+		f.open = attrs.some(function (a) { return a.name === 'open'; });
+		return f;
+	}
+
 	function classify(raw, firstTrim, kind) {
 		var b = { raw: raw };
 		var m;
+
+		if (kind === 'fence') {
+			var f = parseFence(raw);
+			if (f) {
+				f.fold = false;
+				b.type = 'code';
+				b.data = f;
+				return b;
+			}
+		}
 
 		if (kind === 'comment') {
 			b.type = 'comment';
@@ -530,6 +566,15 @@
 						columns: attr(attrs, 'data-columns') || null,
 						images: findImages(gInner)
 					};
+					return b;
+				}
+			}
+
+			if (tag === 'details' && cls.indexOf(' code-fold ') > -1) {
+				var fold = parseCodeFold(raw, attrs);
+				if (fold) {
+					b.type = 'code';
+					b.data = fold;
 					return b;
 				}
 			}
@@ -670,7 +715,7 @@
 				while (end < lines.length && !/\{%-?\s*endfigure\s*-?%\}/.test(lines[end])) end++;
 				if (end >= lines.length) { end = untilBlank(lines, i); kind = 'raw'; }
 			} else if (/^(```|~~~)/.test(t)) {
-				kind = 'raw';
+				kind = 'fence';
 				var fence = t.slice(0, 3);
 				end = i + 1;
 				while (end < lines.length && lines[end].trim().indexOf(fence) !== 0) end++;
@@ -788,6 +833,26 @@
 			'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
 	}
 
+	// A fence longer than any run of the same character at a line start in
+	// the code, so the code can't close it early
+	function codeFence(d) {
+		var ch = (d.fence || '```')[0];
+		var len = Math.max(3, (d.fence || '').length);
+		(d.code || '').split('\n').forEach(function (l) {
+			var run = new RegExp('^\\s*(\\' + ch + '+)').exec(l);
+			if (run && run[1].length >= len) len = run[1].length + 1;
+		});
+		return ch.repeat(len);
+	}
+
+	function canonCode(d) {
+		var fence = codeFence(d);
+		var block = fence + (d.info || '') + '\n' + (d.code ? d.code + '\n' : '') + fence;
+		if (!d.fold) return block;
+		return '<details class="code-fold" markdown="1"' + (d.open ? ' open' : '') + '>\n' +
+			'<summary>' + (d.title || '') + '</summary>\n\n' + block + '\n\n</details>';
+	}
+
 	function canonMain(b) {
 		var d = b.data;
 		switch (b.type) {
@@ -826,6 +891,8 @@
 					if (s.src) out += '\t\t<div class="story__media">' + imgTag(s.src, s.alt) + '</div>\n';
 					return out + '\t</div>';
 				}).join('\n') + '\n</div>';
+			case 'code':
+				return canonCode(d);
 			case 'embed':
 				if (d.raw) {
 					return d.raw.replace(/(<iframe\b[^>]*?\bsrc\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/i, function (m, pre) {

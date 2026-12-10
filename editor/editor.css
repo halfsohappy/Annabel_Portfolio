@@ -234,17 +234,17 @@ textarea.ed-input { min-height: 80px; resize: vertical; }
 /* --ed-col is the block's side margin on the site, so handles sit just
    outside the text or photo column at every breakpoint */
 .ed-block { --ed-col: 12.5%; }
-.ed-block--image, .ed-block--gallery, .ed-block--embed, .ed-block--story,
+.ed-block--image, .ed-block--gallery, .ed-block--embed, .ed-block--story, .ed-block--codefold,
 .ed-block--raw, .ed-block--comment { --ed-col: 5%; }
 @media (min-width: 768px) {
 	.ed-block { --ed-col: 15%; }
-	.ed-block--image, .ed-block--gallery, .ed-block--embed, .ed-block--story { --ed-col: 8.5%; }
+	.ed-block--image, .ed-block--gallery, .ed-block--embed, .ed-block--story, .ed-block--codefold { --ed-col: 8.5%; }
 	.ed-block--raw, .ed-block--comment { --ed-col: 12.5%; }
 }
 @media (min-width: 1024px) { .ed-block { --ed-col: 17.5%; } }
 @media (min-width: 1220px) {
 	.ed-block { --ed-col: 20%; }
-	.ed-block--image, .ed-block--gallery, .ed-block--embed, .ed-block--story,
+	.ed-block--image, .ed-block--gallery, .ed-block--embed, .ed-block--story, .ed-block--codefold,
 	.ed-block--raw, .ed-block--comment { --ed-col: 12.5%; }
 }
 @media (min-width: 1540px) { .ed-block { --ed-col: 22.5%; } }
@@ -390,6 +390,61 @@ textarea.ed-input { min-height: 80px; resize: vertical; }
 /* Videos: a shield keeps clicks on the block instead of the player */
 .ed-embed-shield { position: absolute; inset: 0; cursor: pointer; }
 .ed-embed-shield:hover { background: rgba(147, 103, 147, 0.08); }
+
+/* Code: the site's fenced-code and .code-fold styling, with the code in a
+   textarea. A collapsible block is always shown open here; its bar mirrors
+   the site's <summary>, and the chevron points down if it starts open. */
+.ed .ed-code-input {
+	display: block;
+	width: 100%;
+	min-height: 1.6em;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	line-height: inherit;
+	tab-size: 4;
+	white-space: pre;
+	overflow-x: auto;
+	overflow-y: hidden;
+	resize: none;
+}
+.ed .ed-code-input::placeholder { color: var(--text-light-color); }
+.ed .ed-codeblock:focus-within pre.highlight { box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--ed-focus) 30%, transparent); }
+
+.ed .ed-code-lang {
+	border: 0;
+	font-family: var(--f-body);
+	cursor: pointer;
+}
+.ed .ed-code-lang:hover { filter: brightness(1.1); }
+
+.ed-codefold__bar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 18px;
+	border-bottom: 3px dashed var(--pretty-pink);
+	font-family: var(--f-body);
+	font-size: 15px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--text-dark-color);
+}
+.ed-codefold__chev {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin: 0 4px 0 2px;
+	border-right: 2.5px solid var(--year-accent);
+	border-bottom: 2.5px solid var(--year-accent);
+	transform: rotate(-45deg);
+}
+.ed-codefold--open .ed-codefold__chev { transform: rotate(45deg); }
+.ed-codefold__title { flex: 1; min-width: 0; }
 
 /* Hidden notes and raw source */
 .ed-note,
